@@ -13,25 +13,24 @@
  * GNU General Public License for more details.
  */
 
-// GiacHostStubs.cpp — native-host link stubs for two KhiCAS console symbols.
+// GiacHostStubs.cpp — link stubs for KhiCAS console/display symbols that
+// live in kdisplay.cc, which every NumOS build excludes (lib/giac/library.json
+// srcFilter). kmisc.cc's keytostring/inputline reference these but no included
+// TU defines them: paste_clipboard is defined only inside namespace giac there
+// (wrong namespace), handle_f5 is behind FX/FXCG, and clip_ymin/lang lived in
+// kdisplay.cc. They are console clipboard/localization/display facilities,
+// unreachable from NumOS's evaluation paths; empty definitions are safe.
 //
-// On KhiCAS calculator firmwares `giac::lang` and `::paste_clipboard` live in
-// kdisplay.cc, which every NumOS build excludes (lib/giac/library.json
-// srcFilter). The ESP32 link never needs them: -ffunction-sections +
-// --gc-sections on ELF/xtensa strips their only referencer
-// (giac::keytostring, console UI). Native links DO need them — PE/COFF
-// gc-sections cannot strip that function (its unwind records pin it), and
-// the emulator_pc link does not use gc-sections at all. They are console
-// clipboard/localization facilities, unreachable from the evaluation paths.
-//
-// Host-only by guard; never compiled into firmware.
-
-#ifndef ARDUINO
+// GCC 14's ELF link no longer gc-sections the referring functions, so these
+// stubs are required by BOTH firmware and native links.
 
 namespace giac {
 int lang = 0;
+int handle_f5() { return 0; }
 }
 
+// Global (not giac::) as declared in misc.h / dConsole.h.
 const char* paste_clipboard() { return ""; }
 
-#endif // !ARDUINO
+// misc.h declares this with C linkage; 0 = no top status-area clipping.
+extern "C" int clip_ymin = 0;
